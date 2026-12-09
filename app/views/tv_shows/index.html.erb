@@ -10,53 +10,64 @@
       hero_url = tv_show_path(hero_id)
       hero_watchlist = @user_watchlist_map[[hero_id, hero_type]]
     %>
-    <div class="relative w-full h-[480px] lg:h-[540px] rounded-3xl overflow-hidden mb-12 border border-purple-500/10 shadow-[0_20px_50px_rgba(0,0,0,0.7)] bg-[#121217]">
-      <!-- Backdrop Image with Double Gradients -->
+    <div class="relative w-full min-h-[440px] lg:min-h-[520px] rounded-2xl overflow-hidden mb-12 ring-1 ring-white/10 shadow-[0_24px_70px_rgba(0,0,0,0.75)] bg-[#121319]">
+      <!-- Backdrop Image with Atmospheric Vignette -->
       <div class="absolute inset-0 w-full h-full">
         <% if hero_backdrop.present? %>
-          <img src="<%= TmdbService.backdrop_url(hero_backdrop) %>" alt="<%= hero_title %>" class="w-full h-full object-cover object-center">
+          <img src="<%= TmdbService.backdrop_url(hero_backdrop) %>" alt="<%= hero_title %>" class="w-full h-full object-cover object-center scale-[1.01]">
         <% else %>
-          <div class="w-full h-full bg-[#15161c]"></div>
+          <div class="w-full h-full bg-[#121319]"></div>
         <% end %>
-        <div class="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-[#0a0a0c]/60 to-transparent"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-[#0a0a0c] via-[#0a0a0c]/80 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/60 to-black/20"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/80 to-transparent"></div>
       </div>
 
-      <!-- Hero Content -->
-      <div class="relative h-full flex flex-col justify-end p-6 sm:p-10 lg:p-12 max-w-3xl z-10">
-        <div class="flex items-center gap-3 mb-4">
-          <span class="border border-purple-500/30 bg-purple-500/10 text-purple-400 text-xs px-3 py-1 rounded-full font-bold uppercase tracking-wider">
-            Öne Çıkan Dizi • TV
-          </span>
-          <% if hero_rating.present? %>
-            <span class="px-3 py-1 text-xs font-bold rounded-full bg-black/60 backdrop-blur-md text-amber-400 border border-amber-400/30 flex items-center gap-1 shadow-sm">
-              <span>★</span>
-              <span><%= hero_rating %></span>
+      <!-- Split-Stage Hero Content -->
+      <div class="relative h-full min-h-[440px] lg:min-h-[520px] flex items-end justify-between gap-10 p-6 sm:p-10 lg:p-14 z-10">
+        <div class="max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2.5 mb-4 text-xs text-zinc-300">
+            <span class="px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 ring-1 ring-purple-400/30 font-medium">
+              Öne Çıkan Dizi
             </span>
-          <% end %>
-        </div>
+            <span class="text-zinc-500">·</span>
+            <span>TV</span>
+            <% if hero_rating.present? %>
+              <span class="text-zinc-500">·</span>
+              <span class="inline-flex items-center gap-1 font-semibold text-amber-400">
+                <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                <span><%= hero_rating %></span>
+              </span>
+            <% end %>
+          </div>
 
-        <h1 class="text-4xl lg:text-6xl font-black text-white tracking-tight leading-none">
-          <%= hero_title %>
-        </h1>
+          <h1 class="font-editorial text-4xl sm:text-5xl lg:text-6xl font-semibold text-white tracking-tight leading-[1.04]">
+            <%= hero_title %>
+          </h1>
 
-        <p class="max-w-2xl text-sm lg:text-base text-zinc-300 line-clamp-3 leading-relaxed mt-4">
-          <%= @hero_item["overview"] %>
-        </p>
+          <p class="max-w-xl text-sm lg:text-base text-zinc-300 line-clamp-3 leading-relaxed mt-4">
+            <%= @hero_item["overview"] %>
+          </p>
 
-        <!-- Action Group -->
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-          <%= link_to hero_url, class: "bg-purple-600 hover:bg-purple-500 text-white font-semibold px-6 py-3 rounded-xl shadow-lg shadow-purple-600/30 transition-all flex items-center gap-2 text-sm" do %>
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
-            </svg>
-            <span>Detayları Gör</span>
-          <% end %>
+          <!-- Action Group -->
+          <div class="mt-7 flex flex-wrap items-center gap-3">
+            <%= link_to hero_url, class: "bg-purple-600 hover:bg-purple-500 text-white font-semibold px-6 py-3 rounded-xl shadow-lg shadow-purple-900/40 transition-colors flex items-center gap-2 text-sm cursor-pointer" do %>
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+              </svg>
+              <span>Detayları Gör</span>
+            <% end %>
 
-          <div>
-            <%= render "watchlists/action_button", tmdb_id: hero_id, media_type: hero_type, title: hero_title, poster_path: @hero_item["poster_path"], watchlist_item: hero_watchlist, hero: true %>
+            <div>
+              <%= render "watchlists/action_button", tmdb_id: hero_id, media_type: hero_type, title: hero_title, poster_path: @hero_item["poster_path"], watchlist_item: hero_watchlist, hero: true %>
+            </div>
           </div>
         </div>
+
+        <% if @hero_item["poster_path"].present? %>
+          <%= link_to hero_url, class: "hidden lg:block w-52 xl:w-56 shrink-0 rounded-xl overflow-hidden ring-1 ring-white/15 shadow-[0_24px_50px_rgba(0,0,0,0.8)] hover:scale-[1.02] transition-transform duration-300" do %>
+            <img src="<%= TmdbService.poster_url(@hero_item["poster_path"]) %>" alt="<%= hero_title %>" class="w-full aspect-[2/3] object-cover">
+          <% end %>
+        <% end %>
       </div>
     </div>
   <% end %>

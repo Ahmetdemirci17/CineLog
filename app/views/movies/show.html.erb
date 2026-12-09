@@ -17,56 +17,55 @@
 
 <div class="space-y-8 sm:space-y-12">
   <!-- Backdrop Banner & Movie Header -->
-  <div class="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#15161c] border border-[#262833] shadow-lg">
+  <div class="relative rounded-2xl overflow-hidden bg-[#09090b] ring-1 ring-white/[0.08]">
     <!-- Default Hero View (Backdrop + Movie Info Overlay) -->
     <div id="movie-hero-normal" class="relative">
       <!-- Backdrop Background -->
-      <div class="relative h-[220px] sm:h-[360px] lg:h-[440px] w-full">
+      <div class="relative h-[220px] sm:h-[360px] lg:h-[420px] w-full">
         <% if backdrop_path.present? %>
-          <img src="<%= TmdbService.backdrop_url(backdrop_path) %>" alt="<%= title %>" class="w-full h-full object-cover object-center opacity-30">
+          <img src="<%= TmdbService.backdrop_url(backdrop_path) %>" alt="<%= title %>" class="w-full h-full object-cover object-center opacity-45">
         <% else %>
-          <div class="w-full h-full bg-[#1c1d25] opacity-30"></div>
+          <div class="w-full h-full bg-[#121319] opacity-40"></div>
         <% end %>
-        <div class="absolute inset-0 bg-gradient-to-t from-[#15161c] via-[#15161c]/80 to-transparent"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-[#15161c] via-[#15161c]/90 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/75 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/85 to-transparent"></div>
       </div>
 
       <!-- Movie Details Overlay -->
-      <div class="relative -mt-24 sm:-mt-44 lg:-mt-56 px-4 sm:px-10 pb-6 sm:pb-10 flex flex-col md:flex-row gap-5 sm:gap-8 items-start">
-        <!-- Poster with Matte Border -->
-        <div class="w-32 sm:w-56 lg:w-64 shrink-0 rounded-xl sm:rounded-2xl overflow-hidden border border-[#262833] shadow-xl bg-[#1c1d25] self-center md:self-start">
+      <div class="relative -mt-28 sm:-mt-48 lg:-mt-60 px-5 sm:px-10 pb-8 sm:pb-12 flex flex-col md:flex-row gap-6 sm:gap-10 items-start">
+        <!-- Poster -->
+        <div class="w-36 sm:w-56 lg:w-64 shrink-0 rounded-xl overflow-hidden ring-1 ring-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.8)] bg-[#14151c] self-center md:self-start">
           <% if poster_path.present? %>
             <img src="<%= TmdbService.poster_url(poster_path) %>" alt="<%= title %>" class="w-full h-auto object-cover">
           <% else %>
-            <div class="aspect-[2/3] flex items-center justify-center text-[#686d80] text-xs">Afiş Yok</div>
+            <div class="aspect-[2/3] flex items-center justify-center text-zinc-500 text-xs">Afiş Yok</div>
           <% end %>
         </div>
 
         <!-- Main Metadata -->
-        <div class="flex-1 space-y-3 sm:space-y-4 pt-2 sm:pt-14 w-full">
-          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span class="px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-semibold uppercase rounded-md bg-[#221e30] text-[#a78bfa] border border-[#a78bfa]/25">
+        <div class="flex-1 space-y-4 pt-2 sm:pt-12 w-full">
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-zinc-300">
+            <span class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-purple-500/15 text-purple-300 ring-1 ring-purple-400/30">
               Film
             </span>
             <% if year.present? %>
-              <span class="px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-medium rounded-md bg-[#1c1d25] text-[#8b90a0] border border-[#262833]">
-                <%= year %>
-              </span>
+              <span class="text-zinc-500">·</span>
+              <span><%= year %></span>
             <% end %>
             <% if runtime.present? && runtime > 0 %>
-              <span class="px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-medium rounded-md bg-[#1c1d25] text-[#8b90a0] border border-[#262833]">
-                <%= hours > 0 ? "#{hours} sa " : "" %><%= mins %> dk
-              </span>
+              <span class="text-zinc-500">·</span>
+              <span><%= hours > 0 ? "#{hours} sa " : "" %><%= mins %> dk</span>
             <% end %>
             <% if rating.present? %>
-              <span class="px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold rounded-md bg-[#1c1d25] text-amber-400 border border-[#262833] flex items-center gap-1">
-                <span>★</span>
+              <span class="text-zinc-500">·</span>
+              <span class="inline-flex items-center gap-1 font-semibold text-amber-400">
+                <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                 <span><%= rating %></span>
               </span>
             <% end %>
           </div>
 
-          <h1 class="text-2xl sm:text-4xl lg:text-5xl font-black text-[#f1f3f7] tracking-tight leading-tight">
+          <h1 class="font-editorial text-3xl sm:text-5xl lg:text-6xl font-semibold text-white tracking-tight leading-[1.06]">
             <%= title %>
           </h1>
 
