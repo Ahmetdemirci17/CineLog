@@ -1,5 +1,7 @@
 class PeopleController < ApplicationController
   def show
+    return if require_browser_for_uncached_detail("person", params[:id])
+
     @person_id = params[:id]
     service = TmdbService.new
     @person = service.person_details(@person_id)

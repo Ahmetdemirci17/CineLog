@@ -45,6 +45,7 @@ Rails.application.routes.draw do
   # Render dynamic PWA files from app/views/pwa/*
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+  post "verify-browser", to: "bot_verifications#create", as: :verify_browser
 
   get "up" => "rails/health#show", as: :rails_health_check
 end

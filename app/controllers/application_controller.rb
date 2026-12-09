@@ -42,6 +42,41 @@ class ApplicationController < ActionController::Base
     params[:page].to_i.clamp(1, max)
   end
 
+  def bot_challenge_enabled?
+    return true if ENV["ENABLE_BOT_CHALLENGE"] == "true"
+
+    Rails.env.production? && ENV["DISABLE_BOT_CHALLENGE"] != "true"
+  end
+
+  def mark_verified_browser
+    return if cookies.signed[:cl_human].present?
+
+    cookies.signed[:cl_human] = {
+      value: "1",
+      expires: 24.hours.from_now,
+      httponly: true,
+      same_site: :lax,
+      secure: Rails.env.production?
+    }
+  end
+
+  def require_browser_for_uncached_detail(media_type, id)
+    return false unless bot_challenge_enabled?
+    return false if user_signed_in? || hotwire_native_app?
+    return false if cookies.signed[:cl_human].present?
+    return false if request.headers["Turbo-Frame"].present?
+    return false if TmdbService.detail_cached?(media_type, id)
+
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    @bot_challenge_token = Rails.application.message_verifier(:bot_challenge).generate(
+      "ok",
+      expires_in: 2.minutes,
+      purpose: :bot_challenge
+    )
+    render "shared/bot_challenge", layout: false, status: :ok
+    true
+  end
+
   def prevent_caching_on_auth_pages
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"

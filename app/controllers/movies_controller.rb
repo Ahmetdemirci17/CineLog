@@ -1,4 +1,6 @@
 class MoviesController < ApplicationController
+  before_action :mark_verified_browser, only: :index
+
   def index
     @active_tab = params[:tab].presence || "popular"
     page = sanitized_page
@@ -73,6 +75,8 @@ class MoviesController < ApplicationController
   end
 
   def show
+    return if require_browser_for_uncached_detail("movie", params[:id])
+
     @movie = TmdbService.new.movie_details(params[:id])
     if @movie.blank? || @movie["id"].blank?
       redirect_to root_path, alert: "Film bulunamadı."

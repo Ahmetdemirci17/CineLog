@@ -4,6 +4,56 @@ require "json"
 class TmdbService
   BASE_URL = "https://api.themoviedb.org/3"
   IMAGE_BASE_URL = "https://image.tmdb.org/t/p"
+  DETAIL_CACHE_TTL = 7.days
+  MAX_CONCURRENT_REQUESTS = ENV.fetch("TMDB_MAX_CONCURRENT", 4).to_i
+  QUEUE_WAIT_TIMEOUT = 1.5
+
+  class OverloadedError < StandardError; end
+
+  @slot_mutex = Mutex.new
+  @slot_cv = ConditionVariable.new
+  @active_requests = 0
+
+  def self.cache_key_for(endpoint, params = {})
+    normalized_params = params.sort_by { |k, _| k.to_s }.to_h
+    "tmdb_api/#{endpoint}/#{Digest::MD5.hexdigest(normalized_params.to_json)}"
+  end
+
+  def self.detail_cached?(media_type, id, language: "tr-TR")
+    return false if id.blank?
+
+    endpoint = case media_type.to_s
+               when "movie" then "movie/#{id}"
+               when "tv" then "tv/#{id}"
+               when "person" then "person/#{id}"
+               else return false
+               end
+    Rails.cache.exist?(cache_key_for(endpoint, { language: language }))
+  end
+
+  def self.with_concurrency_slot
+    acquired = false
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + QUEUE_WAIT_TIMEOUT
+
+    @slot_mutex.synchronize do
+      while @active_requests >= MAX_CONCURRENT_REQUESTS
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        raise OverloadedError, "TMDB concurrency limit reached" if remaining <= 0
+        @slot_cv.wait(@slot_mutex, remaining)
+      end
+      @active_requests += 1
+      acquired = true
+    end
+
+    yield
+  ensure
+    if acquired
+      @slot_mutex.synchronize do
+        @active_requests -= 1
+        @slot_cv.signal
+      end
+    end
+  end
 
   def initialize(api_key: nil)
     @api_key = api_key || ENV["TMDB_API_KEY"] || Rails.application.credentials.dig(:tmdb, :api_key) || Rails.application.credentials.tmdb_api_key
@@ -201,7 +251,7 @@ class TmdbService
 
   # Movie Details
   def movie_details(id, language: "tr-TR")
-    movie = fetch_with_cache("movie/#{id}", { language: language }) do
+    movie = fetch_with_cache("movie/#{id}", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_movie_details(id)
     end
 
@@ -209,23 +259,23 @@ class TmdbService
 
     # Fetch credits separately without triggering TMDB's tr-TR append_to_response encoding bug
     unless movie.key?("credits")
-      credits = fetch_with_cache("movie/#{id}/credits", { language: language })
+      credits = fetch_with_cache("movie/#{id}/credits", { language: language }, expires_in: DETAIL_CACHE_TTL)
       movie["credits"] = credits if credits.is_a?(Hash) && credits["cast"].present?
     end
 
     # Fetch recommendations separately
     unless movie.key?("recommendations")
-      recommendations = fetch_with_cache("movie/#{id}/recommendations", { language: language })
+      recommendations = fetch_with_cache("movie/#{id}/recommendations", { language: language }, expires_in: DETAIL_CACHE_TTL)
       movie["recommendations"] = recommendations if recommendations.is_a?(Hash) && recommendations["results"].present?
     end
 
     # Fetch videos separately (fallback to en-US if tr-TR has no videos)
     unless movie.key?("videos") && movie["videos"].is_a?(Hash) && movie["videos"]["results"].present?
-      videos = fetch_with_cache("movie/#{id}/videos", { language: language })
+      videos = fetch_with_cache("movie/#{id}/videos", { language: language }, expires_in: DETAIL_CACHE_TTL)
       if videos.is_a?(Hash) && videos["results"].present?
         movie["videos"] = videos
       else
-        en_videos = fetch_with_cache("movie/#{id}/videos", { language: "en-US" })
+        en_videos = fetch_with_cache("movie/#{id}/videos", { language: "en-US" }, expires_in: DETAIL_CACHE_TTL)
         movie["videos"] = en_videos if en_videos.is_a?(Hash) && en_videos["results"].present?
       end
     end
@@ -235,28 +285,28 @@ class TmdbService
 
   # TV Details
   def tv_details(id, language: "tr-TR")
-    show = fetch_with_cache("tv/#{id}", { language: language }) do
+    show = fetch_with_cache("tv/#{id}", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_tv_details(id)
     end
 
     return show if show.blank? || show["id"].blank?
 
     unless show.key?("credits")
-      credits = fetch_with_cache("tv/#{id}/credits", { language: language })
+      credits = fetch_with_cache("tv/#{id}/credits", { language: language }, expires_in: DETAIL_CACHE_TTL)
       show["credits"] = credits if credits.is_a?(Hash) && credits["cast"].present?
     end
 
     unless show.key?("recommendations")
-      recommendations = fetch_with_cache("tv/#{id}/recommendations", { language: language })
+      recommendations = fetch_with_cache("tv/#{id}/recommendations", { language: language }, expires_in: DETAIL_CACHE_TTL)
       show["recommendations"] = recommendations if recommendations.is_a?(Hash) && recommendations["results"].present?
     end
 
     unless show.key?("videos") && show["videos"].is_a?(Hash) && show["videos"]["results"].present?
-      videos = fetch_with_cache("tv/#{id}/videos", { language: language })
+      videos = fetch_with_cache("tv/#{id}/videos", { language: language }, expires_in: DETAIL_CACHE_TTL)
       if videos.is_a?(Hash) && videos["results"].present?
         show["videos"] = videos
       else
-        en_videos = fetch_with_cache("tv/#{id}/videos", { language: "en-US" })
+        en_videos = fetch_with_cache("tv/#{id}/videos", { language: "en-US" }, expires_in: DETAIL_CACHE_TTL)
         show["videos"] = en_videos if en_videos.is_a?(Hash) && en_videos["results"].present?
       end
     end
@@ -266,7 +316,7 @@ class TmdbService
 
   # Movie Genres List
   def genres(language: "tr-TR")
-    fetch_with_cache("genre/movie/list", { language: language }) do
+    fetch_with_cache("genre/movie/list", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_genres
     end
   end
@@ -400,7 +450,7 @@ class TmdbService
 
   # Person (Actor / Director) Details
   def person_details(id, language: "tr-TR")
-    person = fetch_with_cache("person/#{id}", { language: language }) do
+    person = fetch_with_cache("person/#{id}", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_person_details(id)
     end
 
@@ -408,7 +458,7 @@ class TmdbService
 
     # Fallback to English biography if Turkish biography is empty
     if person["biography"].blank?
-      en_person = fetch_with_cache("person/#{id}", { language: "en-US" })
+      en_person = fetch_with_cache("person/#{id}", { language: "en-US" }, expires_in: DETAIL_CACHE_TTL)
       if en_person.is_a?(Hash) && en_person["biography"].present?
         person["biography"] = en_person["biography"]
       end
@@ -419,7 +469,7 @@ class TmdbService
 
   # Person Combined Credits (Movies & TV Shows)
   def person_credits(id, language: "tr-TR")
-    fetch_with_cache("person/#{id}/combined_credits", { language: language }) do
+    fetch_with_cache("person/#{id}/combined_credits", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_person_credits(id)
     end
   end
@@ -940,28 +990,30 @@ class TmdbService
     Thread.current[:tmdb_faraday_client] ||= Faraday.new(url: BASE_URL) do |f|
       f.request :url_encoded
       f.adapter Faraday.default_adapter
-      f.options.timeout = 8
-      f.options.open_timeout = 5
+      f.options.timeout = 4
+      f.options.open_timeout = 2
     end
   end
 
   def perform_http_get(endpoint, request_params, headers)
-    attempts = 0
-    begin
-      attempts += 1
-      res = client.get(endpoint, request_params, headers)
-      if !res.success? && attempts < 2 && (res.status == 429 || res.status >= 500)
-        sleep(0.35)
+    self.class.with_concurrency_slot do
+      attempts = 0
+      begin
+        attempts += 1
         res = client.get(endpoint, request_params, headers)
+        if !res.success? && attempts < 2 && (res.status == 429 || res.status >= 500)
+          sleep(0.2)
+          res = client.get(endpoint, request_params, headers)
+        end
+        res
+      rescue Faraday::TimeoutError, Faraday::ConnectionFailed
+        if attempts < 2
+          Thread.current[:tmdb_faraday_client] = nil
+          sleep(0.2)
+          retry
+        end
+        raise
       end
-      res
-    rescue Faraday::TimeoutError, Faraday::ConnectionFailed
-      if attempts < 2
-        Thread.current[:tmdb_faraday_client] = nil
-        sleep(0.35)
-        retry
-      end
-      raise
     end
   end
 
@@ -996,8 +1048,7 @@ class TmdbService
 
   # Poison-proof cache wrapper: ONLY writes successful valid TMDB JSON responses to cache_store.
   def fetch_with_cache(endpoint, params = {}, expires_in: 2.hours)
-    normalized_params = params.sort_by { |k, _| k.to_s }.to_h
-    cache_key = "tmdb_api/#{endpoint}/#{Digest::MD5.hexdigest(normalized_params.to_json)}"
+    cache_key = self.class.cache_key_for(endpoint, params)
 
     cached = cache_store.read(cache_key)
     return cached if cached.present?
@@ -1028,7 +1079,7 @@ class TmdbService
       Rails.logger.error "[TmdbService] API Error: HTTP #{response.status} for #{endpoint}"
       block_given? ? yield : { "results" => [], "error" => "HTTP #{response.status}" }
     end
-  rescue Faraday::Error, JSON::ParserError => e
+  rescue OverloadedError, Faraday::Error, JSON::ParserError => e
     Rails.logger.error "[TmdbService] Exception #{e.class}: #{e.message}"
     block_given? ? yield : { "results" => [], "error" => e.message }
   end

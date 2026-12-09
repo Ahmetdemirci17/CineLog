@@ -1,4 +1,6 @@
 class GenresController < ApplicationController
+  before_action :mark_verified_browser, only: [:index, :show]
+
   def index
     service = TmdbService.new
     @genres = service.genres["genres"] || []

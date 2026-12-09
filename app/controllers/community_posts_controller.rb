@@ -1,6 +1,7 @@
 class CommunityPostsController < ApplicationController
   before_action :authenticate_user!, except: [:index, :show]
   before_action :set_community_post, only: [:show, :destroy]
+  before_action :mark_verified_browser, only: :index
 
   def index
     @posts = CommunityPost.includes(:user, :community_replies).recent

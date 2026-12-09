@@ -1,4 +1,6 @@
 class TvShowsController < ApplicationController
+  before_action :mark_verified_browser, only: :index
+
   def index
     @active_tab = params[:tab].presence || "popular"
     page = sanitized_page
@@ -71,6 +73,8 @@ class TvShowsController < ApplicationController
   end
 
   def show
+    return if require_browser_for_uncached_detail("tv", params[:id])
+
     @tv = TmdbService.new.tv_details(params[:id])
     if @tv.blank? || @tv["id"].blank?
       redirect_to root_path, alert: "Dizi bulunamadı."
