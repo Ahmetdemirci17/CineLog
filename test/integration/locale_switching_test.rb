@@ -65,4 +65,20 @@ class LocaleSwitchingTest < ActionDispatch::IntegrationTest
 
     assert_equal [ "tr-TR", "en-US", "tr-TR", "tr-TR" ], captured_languages
   end
+
+  test "remember_me issues persistent remember_user_token cookie on sign in" do
+    user = User.create!(
+      email: "remember_#{SecureRandom.hex(4)}@example.com",
+      username: "remember_#{SecureRandom.hex(4)}",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+
+    post user_session_path, params: {
+      user: { email: user.email, password: "password123", remember_me: "1" }
+    }
+    assert_response :redirect
+    assert cookies["remember_user_token"].present?, "Expected Devise remember_user_token cookie to be set"
+    assert user.reload.remember_created_at.present?
+  end
 end

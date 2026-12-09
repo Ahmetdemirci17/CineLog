@@ -40,7 +40,7 @@
 
       <% if devise_mapping.rememberable? %>
         <div class="flex items-center">
-          <%= f.check_box :remember_me, class: "h-4 w-4 rounded border-[#262833] bg-[#1c1d25] text-[#6d28d9] focus:ring-0" %>
+          <%= f.check_box :remember_me, checked: true, class: "h-4 w-4 rounded border-[#262833] bg-[#1c1d25] text-[#6d28d9] focus:ring-0" %>
           <%= f.label :remember_me, "Beni hatırla", class: "ml-2 block text-xs text-[#8b90a0]" %>
         </div>
       <% end %>

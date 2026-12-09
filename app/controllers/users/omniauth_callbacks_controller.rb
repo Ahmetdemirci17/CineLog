@@ -17,6 +17,7 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
       if mobile_oauth
         render_mobile_oauth_bridge(token: MobileAuthController.generate_token_for(@user))
       else
+        @user.remember_me = true
         flash[:notice] = I18n.t "devise.omniauth_callbacks.success", kind: "Google", default: "Google ile başarıyla giriş yapıldı."
         sign_in_and_redirect @user, event: :authentication
       end

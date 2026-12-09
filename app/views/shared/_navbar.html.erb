@@ -101,7 +101,7 @@
             <svg class="w-4 h-4 <%= is_w ? 'text-purple-400' : 'text-zinc-400' %>" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
             </svg>
-            <span>İzleme Listem</span>
+            <span><%= t("nav.watchlist") %></span>
             <% if user_signed_in? && current_user.watchlists.any? %>
               <span class="ml-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-purple-600/20 text-purple-300 border border-purple-500/30">
                 <%= current_user.watchlists.count %>
