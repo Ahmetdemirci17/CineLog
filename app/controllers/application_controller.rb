@@ -7,6 +7,7 @@ class ApplicationController < ActionController::Base
 
   helper_method :hotwire_native_app?, :turbo_native_app?
 
+  around_action :switch_locale
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :prevent_caching_on_auth_pages, if: :devise_controller?
 
@@ -37,6 +38,13 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  def switch_locale(&action)
+    raw = params[:locale].presence || cookies[:cl_locale].presence
+    candidate = raw.to_s.downcase.to_sym
+    locale = I18n.available_locales.include?(candidate) ? candidate : I18n.default_locale
+    I18n.with_locale(locale, &action)
+  end
 
   def sanitized_page(max: 500)
     params[:page].to_i.clamp(1, max)

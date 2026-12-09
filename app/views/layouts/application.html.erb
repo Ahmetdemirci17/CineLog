@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="tr" class="h-full bg-[#09090b] text-[#f4f4f6] antialiased">
+<html lang="<%= I18n.locale %>" class="h-full bg-[#09090b] text-[#f4f4f6] antialiased">
   <head>
-    <title><%= content_for(:title) || "CineLog — Film & Dizi Takip ve Topluluk" %></title>
+    <title><%= content_for(:title) || t("site.title") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -68,9 +68,9 @@
           <div class="flex items-center gap-3">
             <div class="w-7 h-7 rounded-lg bg-purple-600/20 border border-purple-500/35 flex items-center justify-center text-purple-400 text-xs font-editorial font-bold">C</div>
             <span class="font-editorial text-sm font-semibold text-white tracking-tight">Cine<span class="text-purple-400">Log</span></span>
-            <span class="text-zinc-600">| Film &amp; Dizi Günlüğü</span>
+            <span class="text-zinc-600">| <%= t("site.tagline") %></span>
           </div>
-          <p class="text-zinc-500">&copy; <%= Date.current.year %> CineLog. Tüm hakları saklıdır.</p>
+          <p class="text-zinc-500">&copy; <%= Date.current.year %> <%= t("site.copyright") %></p>
         </div>
       </footer>
     <% end %>

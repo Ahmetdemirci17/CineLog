@@ -14,12 +14,16 @@ class TmdbService
   @slot_cv = ConditionVariable.new
   @active_requests = 0
 
+  def self.default_language
+    I18n.locale == :en ? "en-US" : "tr-TR"
+  end
+
   def self.cache_key_for(endpoint, params = {})
     normalized_params = params.sort_by { |k, _| k.to_s }.to_h
     "tmdb_api/#{endpoint}/#{Digest::MD5.hexdigest(normalized_params.to_json)}"
   end
 
-  def self.detail_cached?(media_type, id, language: "tr-TR")
+  def self.detail_cached?(media_type, id, language: default_language)
     return false if id.blank?
 
     endpoint = case media_type.to_s
@@ -61,14 +65,14 @@ class TmdbService
   end
 
   # Popular Movies
-  def popular_movies(page: 1, language: "tr-TR")
+  def popular_movies(page: 1, language: self.class.default_language)
     fetch_with_cache("movie/popular", { page: page, language: language }) do
       fallback_popular_movies
     end
   end
 
   # Top Rated Movies (TMDB-calibrated Bayesian weighted ranking + franchise diversity)
-  def top_rated_movies(page: 1, language: "tr-TR")
+  def top_rated_movies(page: 1, language: self.class.default_language)
     page_num = [[page.to_i, 1].max, 500].min
     per_page = 20
     profile = { m_base: 2500.0, c_const: 7.35 }
@@ -118,21 +122,21 @@ class TmdbService
   end
 
   # Popular TV Shows
-  def popular_tv(page: 1, language: "tr-TR")
+  def popular_tv(page: 1, language: self.class.default_language)
     fetch_with_cache("tv/popular", { page: page, language: language }) do
       fallback_popular_tv
     end
   end
 
   # Trending TV Shows
-  def trending_tv(time_window: "week", page: 1, language: "tr-TR")
+  def trending_tv(time_window: "week", page: 1, language: self.class.default_language)
     fetch_with_cache("trending/tv/#{time_window}", { page: page, language: language }) do
       fallback_popular_tv
     end
   end
 
   # Top Rated TV Shows (TMDB-calibrated Bayesian weighted ranking)
-  def top_rated_tv(page: 1, language: "tr-TR")
+  def top_rated_tv(page: 1, language: self.class.default_language)
     page_num = [[page.to_i, 1].max, 500].min
     per_page = 20
     profile = { m_base: 1200.0, c_const: 7.35 }
@@ -182,7 +186,7 @@ class TmdbService
   end
 
   # Discover TV Shows by Genre ID (TMDB-calibrated Bayesian weighted ranking & genre purity)
-  def discover_tv_by_genre(genre_id, page: 1, sort_by: "vote_average.desc", per_page: 20, language: "tr-TR")
+  def discover_tv_by_genre(genre_id, page: 1, sort_by: "vote_average.desc", per_page: 20, language: self.class.default_language)
     gid = genre_id.to_i
     profile = { m_base: 900.0, c_const: 7.30 }
     cutoff_date = (Date.current - 60).to_s
@@ -234,14 +238,14 @@ class TmdbService
   end
 
   # Trending Content (movies + tv)
-  def trending(time_window: "week", page: 1, language: "tr-TR")
+  def trending(time_window: "week", page: 1, language: self.class.default_language)
     fetch_with_cache("trending/all/#{time_window}", { page: page, language: language }) do
       fallback_trending
     end
   end
 
   # Multi-search (movies, tv, people)
-  def search_multi(query:, page: 1, language: "tr-TR")
+  def search_multi(query:, page: 1, language: self.class.default_language)
     return { "results" => [], "total_results" => 0 } if query.blank?
 
     fetch_with_cache("search/multi", { query: query, page: page, language: language }) do
@@ -250,7 +254,7 @@ class TmdbService
   end
 
   # Movie Details
-  def movie_details(id, language: "tr-TR")
+  def movie_details(id, language: self.class.default_language)
     movie = fetch_with_cache("movie/#{id}", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_movie_details(id)
     end
@@ -284,7 +288,7 @@ class TmdbService
   end
 
   # TV Details
-  def tv_details(id, language: "tr-TR")
+  def tv_details(id, language: self.class.default_language)
     show = fetch_with_cache("tv/#{id}", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_tv_details(id)
     end
@@ -315,14 +319,14 @@ class TmdbService
   end
 
   # Movie Genres List
-  def genres(language: "tr-TR")
+  def genres(language: self.class.default_language)
     fetch_with_cache("genre/movie/list", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_genres
     end
   end
 
   # Discover Movies by Genre ID
-  def discover_by_genre(genre_id, page: 1, sort_by: "popularity.desc", per_page: 20, language: "tr-TR")
+  def discover_by_genre(genre_id, page: 1, sort_by: "popularity.desc", per_page: 20, language: self.class.default_language)
     if sort_by.to_s.include?("vote_average")
       return discover_top_rated_weighted(genre_id, page: page, per_page: per_page, language: language)
     end
@@ -357,7 +361,7 @@ class TmdbService
 
   # Build cross-section deduplicated top-rated movie genre carousels where each multi-genre film
   # is assigned exclusively to the featured genre shelf with its strongest genre affinity.
-  def build_unique_genre_sections(featured_genres, per_section: 15, exclude_ids: Set.new, language: "tr-TR")
+  def build_unique_genre_sections(featured_genres, per_section: 15, exclude_ids: Set.new, language: self.class.default_language)
     seen_ids = Set.new(exclude_ids.map(&:to_i))
     pools = {}
     rank_positions = {}
@@ -403,7 +407,7 @@ class TmdbService
   end
 
   # Build cross-section deduplicated top-rated TV genre carousels
-  def build_unique_tv_genre_sections(featured_genres, per_section: 15, exclude_ids: Set.new, language: "tr-TR")
+  def build_unique_tv_genre_sections(featured_genres, per_section: 15, exclude_ids: Set.new, language: self.class.default_language)
     seen_ids = Set.new(exclude_ids.map(&:to_i))
     pools = {}
     rank_positions = {}
@@ -449,7 +453,7 @@ class TmdbService
   end
 
   # Person (Actor / Director) Details
-  def person_details(id, language: "tr-TR")
+  def person_details(id, language: self.class.default_language)
     person = fetch_with_cache("person/#{id}", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_person_details(id)
     end
@@ -468,14 +472,14 @@ class TmdbService
   end
 
   # Person Combined Credits (Movies & TV Shows)
-  def person_credits(id, language: "tr-TR")
+  def person_credits(id, language: self.class.default_language)
     fetch_with_cache("person/#{id}/combined_credits", { language: language }, expires_in: DETAIL_CACHE_TTL) do
       fallback_person_credits(id)
     end
   end
 
   # Movie Recommendations (with similar fallback enrichment)
-  def movie_recommendations(id, page: 1, language: "tr-TR")
+  def movie_recommendations(id, page: 1, language: self.class.default_language)
     res = fetch_with_cache("movie/#{id}/recommendations", { page: page, language: language }) do
       { "results" => [] }
     end
@@ -494,7 +498,7 @@ class TmdbService
   end
 
   # TV Recommendations (with similar fallback enrichment)
-  def tv_recommendations(id, page: 1, language: "tr-TR")
+  def tv_recommendations(id, page: 1, language: self.class.default_language)
     res = fetch_with_cache("tv/#{id}/recommendations", { page: page, language: language }) do
       { "results" => [] }
     end
@@ -830,7 +834,7 @@ class TmdbService
   end
 
   # TMDB-Calibrated Genre Top Rated Ranking Engine ("⭐ En Beğenilenler" on /katalog/:id)
-  def discover_top_rated_weighted(genre_id, page: 1, per_page: 20, language: "tr-TR")
+  def discover_top_rated_weighted(genre_id, page: 1, per_page: 20, language: self.class.default_language)
     gid = genre_id.to_i
     page_num = [[page.to_i, 1].max, 500].min
     without = movie_genre_exclusions(gid)

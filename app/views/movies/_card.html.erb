@@ -22,7 +22,7 @@
           <svg class="w-9 h-9 mb-2 opacity-40 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
           </svg>
-          <span class="text-xs">Afiş Yok</span>
+          <span class="text-xs"><%= t("media.no_poster") %></span>
         </div>
       <% end %>
       <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300"></div>
@@ -57,7 +57,7 @@
         <span><%= year %></span>
         <span class="text-zinc-600">·</span>
       <% end %>
-      <span><%= media_type == "tv" ? "Dizi" : "Film" %></span>
+      <span><%= media_type == "tv" ? t("media.tv") : t("media.movie") %></span>
       <% if item["character"].present? %>
         <span class="text-zinc-600">·</span>
         <span class="text-zinc-300 truncate" title="<%= item['character'] %>"><%= item["character"] %></span>
@@ -65,9 +65,9 @@
     </div>
 
     <% if item["_recommended_by"].present? %>
-      <div class="inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-md bg-purple-500/10 ring-1 ring-purple-400/20 text-[10px] text-purple-300 font-medium" title="<%= item['_recommended_by'] %> benzeri">
+      <div class="inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-md bg-purple-500/10 ring-1 ring-purple-400/20 text-[10px] text-purple-300 font-medium" title="<%= t('media.similar_to', title: item['_recommended_by']) %>">
         <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
-        <span class="truncate"><%= item["_recommended_by"] %> benzeri</span>
+        <span class="truncate"><%= t("media.similar_to", title: item["_recommended_by"]) %></span>
       </div>
     <% end %>
   </div>

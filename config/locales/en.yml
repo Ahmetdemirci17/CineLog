@@ -1,31 +1,57 @@
-# Files in the config/locales directory are used for internationalization and
-# are automatically loaded by Rails. If you want to use locales other than
-# English, add the necessary files in this directory.
-#
-# To use the locales, use `I18n.t`:
-#
-#     I18n.t "hello"
-#
-# In views, this is aliased to just `t`:
-#
-#     <%= t("hello") %>
-#
-# To use a different locale, set it with `I18n.locale`:
-#
-#     I18n.locale = :es
-#
-# This would use the information in config/locales/es.yml.
-#
-# To learn more about the API, please read the Rails Internationalization guide
-# at https://guides.rubyonrails.org/i18n.html.
-#
-# Be aware that YAML interprets the following case-insensitive strings as
-# booleans: `true`, `false`, `on`, `off`, `yes`, `no`. Therefore, these strings
-# must be quoted to be interpreted as strings. For example:
-#
-#     en:
-#       "yes": yup
-#       enabled: "ON"
-
 en:
-  hello: "Hello world"
+  site:
+    title: "CineLog — Movie & TV Tracker and Community"
+    tagline: "Movie & TV Journal"
+    copyright: "CineLog. All rights reserved."
+  nav:
+    home: "Home"
+    tv_shows: "TV Shows"
+    catalog: "Catalog"
+    watchlist: "Watchlist"
+    community: "Community"
+    search_placeholder: "Search movies, TV shows, or people..."
+    sign_in: "Sign In"
+    sign_up: "Sign Up"
+    sign_out: "Sign Out"
+    profile: "Profile"
+    admin: "Admin"
+  media:
+    movie: "Movie"
+    tv: "TV Show"
+    no_poster: "No Poster"
+    similar_to: "Similar to %{title}"
+    hours_short: "h"
+    mins_short: "m"
+  home:
+    featured_today: "Featured Today"
+    featured_tv: "Featured Series"
+    view_details: "View Details"
+    discover_title: "Discover & Watch"
+    discover_subtitle: "The latest movies and TV shows in the library."
+    tv_discover_title: "Discover TV Shows"
+    tv_discover_subtitle: "Popular, trending, and top-rated series."
+    tabs:
+      popular_movies: "Popular Movies"
+      popular_tv: "Popular Series"
+      trending: "Trending"
+      top_rated: "Top Rated"
+      tv: "TV Shows"
+    catalog_top_rated: "Top Rated by Genre"
+    catalog_top_rated_subtitle: "Acclaimed titles ranked highest by audiences across genres."
+    all_catalog: "Full Catalog"
+    see_all: "See All"
+    empty_state: "Could not load content. Please check your connection or TMDB API key."
+  detail:
+    original_title: "Original Title"
+    genres: "Genres"
+    cast: "Cast"
+    recommendations: "Similar Recommendations"
+    watch_trailer: "Watch Trailer"
+    close_trailer: "Close Trailer"
+  watchlist:
+    add_to_list: "Add to List"
+    plan_to_watch: "Plan to Watch"
+    watched: "Watched"
+    mark_watched: "Watched"
+    remove: "Remove from List"
+    change_rating: "Change Rating / Review"
