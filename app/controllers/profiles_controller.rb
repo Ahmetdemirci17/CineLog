@@ -6,7 +6,7 @@ class ProfilesController < ApplicationController
       return
     end
 
-    @stats = Watchlist.stats_for(@user)
+    @stats = Watchlist::Stats.for_user(@user)
     @favorites = @user.watchlists.watched.where("user_rating >= ?", 9).reorder(user_rating: :desc, watched_at: :desc).limit(6)
 
     @current_tab = params[:tab].presence || "watched"
@@ -29,33 +29,12 @@ class ProfilesController < ApplicationController
 
     # Calculate taste match if current_user signed in and looking at another user
     if user_signed_in? && current_user != @user
-      calculate_taste_match
-    end
-  end
-
-  private
-
-  def calculate_taste_match
-    my_ratings = current_user.watchlists.where.not(user_rating: nil).index_by { |w| [w.tmdb_id, w.media_type] }
-    their_ratings = @user.watchlists.where.not(user_rating: nil).index_by { |w| [w.tmdb_id, w.media_type] }
-
-    common_keys = my_ratings.keys & their_ratings.keys
-    if common_keys.any?
-      total_score = common_keys.sum do |k|
-        diff = (my_ratings[k].user_rating - their_ratings[k].user_rating).abs
-        [100 - (diff * 15), 10].max
-      end
-      @taste_match_score = (total_score.to_f / common_keys.size).round
-      @common_movies = common_keys.map do |k|
-        {
-          watchlist: their_ratings[k],
-          my_rating: my_ratings[k].user_rating,
-          their_rating: their_ratings[k].user_rating
-        }
-      end
-    else
-      @taste_match_score = nil
-      @common_movies = []
+      match = Profiles::TasteMatch.call(
+        current_user.watchlists.where.not(user_rating: nil),
+        @user.watchlists.where.not(user_rating: nil)
+      )
+      @taste_match_score = match.score
+      @common_movies = match.common_movies
     end
   end
 end

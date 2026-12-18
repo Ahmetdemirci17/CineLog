@@ -56,4 +56,19 @@ class UserTest < ActiveSupport::TestCase
     assert_not_equal "user_one", user.username
     assert user.username.start_with?("user_one_")
   end
+
+  test "watchlist_map indexes user watchlists by [tmdb_id, media_type] with optional filters" do
+    user = users(:one)
+    m1 = user.watchlists.create!(tmdb_id: 100, media_type: "movie", title: "Movie 100", status: :plan_to_watch, runtime: 100, genres: "Dram")
+    tv1 = user.watchlists.create!(tmdb_id: 100, media_type: "tv", title: "TV 100", status: :watched, runtime: 45, genres: "Suç")
+    m2 = user.watchlists.create!(tmdb_id: 200, media_type: "movie", title: "Movie 200", status: :plan_to_watch, runtime: 110, genres: "Aksiyon")
+
+    full_map = user.watchlist_map
+    assert_equal m1, full_map[[100, "movie"]]
+    assert_equal tv1, full_map[[100, "tv"]]
+    assert_equal m2, full_map[[200, "movie"]]
+
+    filtered_map = user.watchlist_map(tmdb_ids: [100], media_type: "movie")
+    assert_equal({ [100, "movie"] => m1 }, filtered_map)
+  end
 end

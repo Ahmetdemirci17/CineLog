@@ -275,12 +275,9 @@ class BugFixesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # Bug 5: Watchlist#fetch_metadata cache poisoning & User.from_omniauth mixed-case email / nil auth
-  test "watchlist fetch_metadata does not cache failed TMDB responses for 7 days" do
+  # Bug 5: Watchlist::MetadataSync cache poisoning & zero I/O on Watchlist#save
+  test "watchlist save triggers zero TMDB calls and MetadataSync does not cache failed TMDB responses for 7 days" do
     mem_cache = ActiveSupport::Cache::MemoryStore.new
-    orig_cache = Rails.cache
-    Rails.cache = mem_cache
-
     key = "stats_details/movie/888999"
     attempt = 0
     flaky_movie_details = lambda do |_id|
@@ -294,15 +291,20 @@ class BugFixesTest < ActionDispatch::IntegrationTest
 
     with_stubbed_method(TmdbService, :movie_details, flaky_movie_details) do
       item = @user.watchlists.create!(tmdb_id: 888999, media_type: "movie", title: "Retryable Movie", status: :plan_to_watch)
+      assert_equal 0, attempt, "Watchlist#save must not make synchronous TMDB calls"
+      assert_equal 0, item.runtime.to_i
+
+      Watchlist::MetadataSync.call(item, cache: mem_cache, persist: true)
+      assert_equal 1, attempt
       assert_equal 0, item.runtime.to_i
       assert_not mem_cache.exist?(key), "Failed TMDB response must not be cached"
 
-      item.update!(status: :watched, user_rating: 8)
-      assert_equal 142, item.runtime
+      Watchlist::MetadataSync.call(item, cache: mem_cache, persist: true)
+      assert_equal 2, attempt
+      assert_equal 142, item.reload.runtime
       assert_includes item.genres, "Sci-Fi"
+      assert mem_cache.exist?(key)
     end
-  ensure
-    Rails.cache = orig_cache
   end
 
   test "User.from_omniauth matches existing user email case-insensitively and handles nil auth" do

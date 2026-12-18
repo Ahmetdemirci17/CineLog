@@ -9,6 +9,13 @@ class User < ApplicationRecord
   has_many :community_posts, dependent: :destroy
   has_many :community_replies, dependent: :destroy
 
+  def watchlist_map(tmdb_ids: nil, media_type: nil)
+    scope = watchlists
+    scope = scope.where(tmdb_id: tmdb_ids) if tmdb_ids.present?
+    scope = scope.where(media_type: media_type) if media_type.present?
+    scope.index_by { |w| [w.tmdb_id, w.media_type] }
+  end
+
   scope :admins, -> { where(admin: true) }
 
   validates :username, presence: true, uniqueness: { case_sensitive: false },

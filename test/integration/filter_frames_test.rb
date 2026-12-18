@@ -96,7 +96,7 @@ class FilterFramesTest < ActionDispatch::IntegrationTest
     with_stubbed_method(TmdbService, :popular_movies, ->(*_args, **_opts) { { "results" => [ popular ], "total_pages" => 1 } }) do
       with_stubbed_method(TmdbService, :trending, ->(*_args, **_opts) { { "results" => [ trending ], "total_pages" => 1 } }) do
         with_stubbed_method(TmdbService, :build_unique_genre_sections, ->(*_args, **_opts) { shelf_calls += 1; [] }) do
-          with_stubbed_singleton_method(Watchlist, :mixed_recommendations_for, ->(*_args, **_opts) { rec_calls += 1; { items: [], sources: [], based_on_high_ratings: false } }) do
+          with_stubbed_method(Recommendations::Engine, :mixed, ->(*_args, **_opts) { rec_calls += 1; { items: [], sources: [], based_on_high_ratings: false } }) do
             sign_in @user
 
             # Web browser request includes turbo-action="advance" and computes outer sections
@@ -215,7 +215,7 @@ class FilterFramesTest < ActionDispatch::IntegrationTest
 
     rec_movie = sample_movie(id: 701, title: "Rec Movie")
 
-    with_stubbed_singleton_method(Watchlist, :mixed_recommendations_for, ->(*_args, **_opts) { { items: [ rec_movie ], sources: [], based_on_high_ratings: true } }) do
+    with_stubbed_method(Recommendations::Engine, :mixed, ->(*_args, **_opts) { { items: [ rec_movie ], sources: [], based_on_high_ratings: true } }) do
       get watchlists_path(tab: "recommendations"), headers: NATIVE_ANDROID_HEADERS
       assert_response :success
       assert_select "turbo-frame#watchlists_content.block[target='_top']", count: 1

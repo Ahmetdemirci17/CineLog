@@ -29,10 +29,6 @@ class PeopleController < ApplicationController
     # Sort primarily by vote_count + popularity so signature movies appear at the top
     @items = @items.sort_by { |item| -(item["vote_count"].to_i * 2 + item["popularity"].to_f) }
 
-    if user_signed_in?
-      @user_watchlist_map = current_user.watchlists.index_by { |w| [w.tmdb_id, w.media_type] }
-    else
-      @user_watchlist_map = {}
-    end
+    @user_watchlist_map = current_user&.watchlist_map || {}
   end
 end

@@ -51,7 +51,7 @@ class WatchlistRecommendationsTest < ActiveSupport::TestCase
       ]
     })
 
-    result = Watchlist.mixed_recommendations_for(@user, service: stub_service, limit: 10)
+    result = Recommendations::Engine.mixed_for_user(@user, client: stub_service, limit: 10)
     rec_ids = result[:items].map { |m| m["id"] }
     sources_used = result[:items].map { |m| m["_recommended_by"] }.uniq
 
