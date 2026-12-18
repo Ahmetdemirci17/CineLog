@@ -1,6 +1,6 @@
 const CACHE_NAME = 'cinelog-v2';
 const OFFLINE_URL = '/';
-const NO_CACHE_PREFIXES = ['/admin', '/users', '/watchlists', '/u/', '/profil/', '/search/suggestions'];
+const NO_CACHE_PREFIXES = ['/admin', '/yonetim-merkezi', '/users', '/watchlists', '/u/', '/profil/', '/search/suggestions'];
 const STATIC_DESTINATIONS = new Set(['style', 'script', 'image', 'font', 'manifest']);
 
 // Core assets to cache immediately on install

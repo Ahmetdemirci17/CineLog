@@ -31,16 +31,26 @@ class AdminPanelTest < ActionDispatch::IntegrationTest
     )
   end
 
-  test "unauthenticated user cannot access admin dashboard" do
+  test "unauthenticated user receives 404 from admin dashboard" do
     get admin_root_path
-    assert_redirected_to new_user_session_path
+    assert_response :not_found
   end
 
-  test "regular user is redirected from admin dashboard with alert" do
+  test "regular user receives 404 from admin dashboard" do
     sign_in @regular_user
     get admin_root_path
-    assert_redirected_to root_path
-    assert_equal "Bu sayfaya erişim yetkiniz bulunmamaktadır.", flash[:alert]
+    assert_response :not_found
+  end
+
+  test "old /admin path returns 404 and admin link is hidden from public navbar" do
+    get "/admin"
+    assert_response :not_found
+
+    sign_in @admin
+    get community_posts_path
+    assert_response :success
+    assert_select "a[href=?]", admin_root_path, count: 0
+    refute_includes response.body, admin_root_path
   end
 
   test "admin user can access dashboard and see metrics" do

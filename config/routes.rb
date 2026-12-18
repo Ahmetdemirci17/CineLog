@@ -21,7 +21,8 @@ Rails.application.routes.draw do
   get "u/:username", to: "profiles#show", as: :user_profile
   get "profil/:username", to: "profiles#show", as: :profile
 
-  namespace :admin do
+  admin_path = ENV.fetch("ADMIN_PATH", "yonetim-merkezi").delete_prefix("/")
+  namespace :admin, path: admin_path do
     root to: "dashboard#index"
     resources :users, only: [:index, :show, :destroy] do
       member do
